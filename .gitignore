@@ -1,15 +1,45 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+# Archivos y Carpetas de Compilación/Salida
+/build/
+/captures/
+*.aab
+*.apk
+*.aar
+output-metadata.json
+
+# Dependencias Nativas
+.cxx/
+.externalNativeBuild/
+# Opcional: Si usas JNI/NDK, puedes agregar:
+*.so
+
+# Archivos de Entorno Local y Propiedades
 local.properties
+# Si se usa en otros módulos o como backup temporal
+local.properties.*
+
+# Archivos de Gradle
+.gradle/
+# Archivos de caché de dependencias
+.gradletasknamecache
+
+# Archivos de IDE (Android Studio / IntelliJ IDEA)
+.idea/
+*.iml
+
+# Archivos de Registro y Sistema Operativo
+*.log
+.DS_Store
+
+# Archivos de Seguridad y Firma
+*.jks
+*.keystore
+# Archivos de firmas temporales/de debug
+*.p12
+
+# Archivos de Servicios (Google/Firebase)
+google-services.json
+
+# Archivos de Perfilado y Diagnóstico
+*.hprof
+# Otros archivos temporales de diagnóstico
+crashlytics/
