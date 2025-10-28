@@ -1,4 +1,4 @@
-package uy.edu.fing.tse.hcenapp.ui.profile
+package uy.edu.fing.tse.hcenapp.ui.menudrawer
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DividerDefaults
