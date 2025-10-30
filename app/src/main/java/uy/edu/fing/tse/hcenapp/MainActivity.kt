@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 🔹 Android 13+ → pedir permiso de notificaciones
+        // Android 13+ → pedir permiso de notificaciones
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 this, Manifest.permission.POST_NOTIFICATIONS
@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // 🔹 Obtener e imprimir el token FCM
+        // Obtener e imprimir el token FCM
         FirebaseMessaging.getInstance().token
             .addOnCompleteListener { task ->
                 if (!task.isSuccessful) {
@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
                 Log.i("FCM", "Token actual: ${task.result}")
             }
 
-        // 🔹 Tu contenido Compose
+        // Contenido Compose
         setContent {
             HcenappTheme {
                 Surface(color = MaterialTheme.colorScheme.background) {
