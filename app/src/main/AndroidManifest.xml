@@ -2,7 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 🔹 Permiso de notificaciones (Android 13+) -->
+    <!-- 🔹 Permisos requeridos -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
@@ -17,6 +18,7 @@
         android:theme="@style/Theme.Hcenapp"
         tools:targetApi="31">
 
+        <!-- 🔹 Actividad principal -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
