@@ -2,17 +2,16 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    id("com.google.dagger.hilt.android") version "2.57.2"
-    kotlin("kapt")
-
-    // Plugin de Firebase (lee app/google-services.json)
     id("com.google.gms.google-services")
 }
+
+// Hilt y KSP aplicados desde el classpath del ROOT (mismo classloader)
+apply(plugin = "dagger.hilt.android.plugin")
+apply(plugin = "com.google.devtools.ksp")
 
 android {
     namespace = "uy.edu.fing.tse.hcenapp"
     compileSdk = 36
-
     defaultConfig {
         applicationId = "uy.edu.fing.tse.hcenapp"
         minSdk = 26
@@ -20,11 +19,8 @@ android {
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // Android 13+: permiso de notificaciones
         manifestPlaceholders["postNotificationsPermission"] = "true"
     }
-
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -34,7 +30,6 @@ android {
             )
         }
         debug {
-            // BuildConfig para endpoints/local
             buildConfigField("String", "HCEN_BASE_URL", "\"https://10.0.2.2:8443/api/\"")
             buildConfigField("String", "OIDC_AUTH", "\"https://auth.gub.uy/authorize\"")
             buildConfigField("String", "OIDC_TOKEN", "\"https://auth.gub.uy/token\"")
@@ -42,19 +37,12 @@ android {
             buildConfigField("String", "OIDC_REDIRECT_URI", "\"hcen://callback\"")
         }
     }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-    kotlinOptions {
-        jvmTarget = "11"
-    }
-
-    buildFeatures {
-        compose = true
-        buildConfig = true
-    }
+    kotlinOptions { jvmTarget = "11" }
+    buildFeatures { compose = true; buildConfig = true }
 }
 
 dependencies {
@@ -73,9 +61,9 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.compose.material.icons.extended)
 
-    // Hilt
-    implementation(libs.hilt.android)
-    kapt(libs.hilt.compiler)
+    // Hilt (lib alineada con el plugin 2.55) — usar add("ksp", ...) en vez de ksp("...")
+    implementation("com.google.dagger:hilt-android:2.55")
+    add("ksp", "com.google.dagger:hilt-compiler:2.55")
     implementation(libs.androidx.hilt.navigation.compose)
 
     // Tests
@@ -90,4 +78,19 @@ dependencies {
     // Firebase Cloud Messaging
     implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
     implementation("com.google.firebase:firebase-messaging-ktx")
+
+    // Asegura JavaPoet moderno en el árbol del módulo
+    constraints {
+        implementation("com.squareup:javapoet:1.13.0")
+    }
+}
+
+// Fuerza versión en TODAS las configuraciones del módulo
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "com.squareup" && requested.name == "javapoet") {
+            useVersion("1.13.0")
+            because("Evitar NoSuchMethodError en AggregateDeps por JavaPoet antiguo")
+        }
+    }
 }
