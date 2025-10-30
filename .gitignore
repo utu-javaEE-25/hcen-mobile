@@ -43,3 +43,5 @@ google-services.json
 *.hprof
 # Otros archivos temporales de diagnóstico
 crashlytics/
+
+.idea/
