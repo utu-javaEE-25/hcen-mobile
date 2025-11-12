@@ -16,9 +16,13 @@ import androidx.core.content.ContextCompat
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.google.firebase.messaging.FirebaseMessaging
+import dagger.hilt.android.AndroidEntryPoint
+import uy.edu.fing.tse.hcenapp.auth.TokenStore
 import uy.edu.fing.tse.hcenapp.ui.navigation.AppNavHost
+import uy.edu.fing.tse.hcenapp.ui.navigation.Routes
 import uy.edu.fing.tse.hcenapp.ui.theme.HcenappTheme
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     private lateinit var navControllerRef: NavHostController
@@ -26,7 +30,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Android 13+ → pedir permiso de notificaciones
+        // Android 13+ → solicitar permiso de notificaciones
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 this, Manifest.permission.POST_NOTIFICATIONS
@@ -40,13 +44,13 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Obtener e imprimir el token FCM
+        // Obtener e imprimir el token FCM actual
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
             if (!task.isSuccessful) {
-                Log.w("FCM", "No se pudo obtener token", task.exception)
+                Log.w("FCM", "No se pudo obtener token FCM", task.exception)
                 return@addOnCompleteListener
             }
-            Log.i("FCM", "Token actual: ${task.result}")
+            Log.i("FCM", "Token FCM actual: ${task.result}")
         }
 
         // UI Compose
@@ -55,25 +59,39 @@ class MainActivity : ComponentActivity() {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     val navController = rememberNavController()
                     navControllerRef = navController
-                    AppNavHost(navController)
 
-                    // Cold start: intentar resolver el deeplink del intent inicial
+                    // Verificamos si el usuario ya tiene sesión iniciada
+                    val hasSession = TokenStore(this).hasValidSession()
+
+                    // Si no hay sesión, se navega a login; si hay, al home
+                    AppNavHost(
+                        navController = navController,
+                        startDestination = if (hasSession) Routes.HOME else Routes.LOGIN
+                    )
+
+                    // Intent inicial (por si viene de deeplink)
                     LaunchedEffect(Unit) {
                         val handled = navController.handleDeepLink(intent)
-                        Log.d("DEEPLINK", "handleDeepLink(coldStart) handled=$handled data=${intent?.data}")
+                        Log.d(
+                            "DEEPLINK",
+                            "handleDeepLink(coldStart) handled=$handled data=${intent?.data}"
+                        )
                     }
                 }
             }
         }
     }
 
-    // App ya abierta: volver a resolver el deeplink
+    // App ya abierta: volver a resolver el deeplink recibido
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         if (intent != null && ::navControllerRef.isInitialized) {
             setIntent(intent)
             val handled = navControllerRef.handleDeepLink(intent)
-            Log.d("DEEPLINK", "handleDeepLink(onNewIntent) handled=$handled data=${intent.data}")
+            Log.d(
+                "DEEPLINK",
+                "handleDeepLink(onNewIntent) handled=$handled data=${intent.data}"
+            )
         }
     }
 }
