@@ -1,3 +1,80 @@
 <resources>
+    <!-- Nombre de la aplicación -->
     <string name="app_name">hcenapp</string>
+
+    <!-- Autenticación -->
+    <string name="login_title">Inicio de sesión</string>
+    <string name="login_subtitle">Accedé con tu usuario gub.uy</string>
+    <string name="login_button_gubuy">Ingresar con Usuario gub.uy</string>
+    <string name="login_loading">Redirigiendo a gub.uy...</string>
+    <string name="login_success">Sesión iniciada correctamente</string>
+    <string name="login_error">Error al iniciar sesión</string>
+
+    <!-- Mensajes de error comunes -->
+    <string name="error_invalid_state">El estado de autenticación no es válido.</string>
+    <string name="error_invalid_code">No se recibió el código de autorización.</string>
+    <string name="error_token_exchange">Error al intercambiar el token.</string>
+    <string name="error_token_validation">Error al validar el token recibido.</string>
+    <string name="error_network">Error de red. Verificá tu conexión.</string>
+
+    <!-- Sesión -->
+    <string name="logout">Cerrar sesión</string>
+    <string name="session_expired">Tu sesión expiró. Volvé a iniciar sesión.</string>
+
+    <!-- Notificaciones -->
+    <string name="notifications_title">Configuración de notificaciones</string>
+    <string name="notifications_enabled">Notificaciones activadas</string>
+    <string name="notifications_disabled">Notificaciones desactivadas</string>
+    <string name="notifications_categories_title">Categorías de notificación</string>
+    <string name="notifications_category_docs">Documentos</string>
+    <string name="notifications_category_security">Seguridad</string>
+    <string name="notifications_category_system">Sistema</string>
+    <string name="notifications_quiet_hours_title">Horario silencioso</string>
+    <string name="notifications_quiet_start_label">Inicio (HH:mm)</string>
+    <string name="notifications_quiet_end_label">Fin (HH:mm)</string>
+    <string name="notifications_clear_status">Limpiar estado</string>
+    <string name="notifications_saved">✅ Preferencias guardadas</string>
+    <string name="notifications_error">⚠️ Error al guardar preferencias</string>
+    <string name="notifications_invalid_time">Formato de hora inválido. Usá el formato HH:mm.</string>
+
+    <!-- Botones -->
+    <string name="save">Guardar</string>
+
+    <!-- Historial -->
+    <string name="history_title">Historial de accesos</string>
+    <string name="history_empty">No hay registros disponibles</string>
+    <string name="history_error">No se pudo cargar el historial</string>
+
+    <!-- Documentos -->
+    <string name="document_view_title">Historia Clínica Electrónica</string>
+    <string name="document_loading">Cargando documento…</string>
+    <string name="document_retry">Reintentar</string>
+    <string name="document_opening">Abriendo documento…</string>
+    <string name="document_error_fallback">Ocurrió un error al abrir el documento</string>
+    <string name="document_open_with">Abrir con…</string>
+
+    <!-- Políticas de acceso a HCE -->
+    <string name="policy_title">Políticas de acceso a tu HCE</string>
+    <string name="policy_enable_label">Permitir acceso a mi HCE</string>
+    <string name="policy_scope_title">Alcance de acceso</string>
+    <string name="policy_scope_permanent">Permanente</string>
+    <string name="policy_scope_temporal">Temporal</string>
+    <string name="policy_scope_from_label">Desde (ISO-8601, ej: 2025-11-11T00:00:00Z)</string>
+    <string name="policy_scope_to_label">Hasta (ISO-8601, ej: 2025-12-01T23:59:59Z)</string>
+    <string name="policy_whitelist_title">Lista blanca (médicos/centros)</string>
+    <string name="policy_whitelist_search_label">Buscar actor (nombre, matrícula, RUT)</string>
+    <string name="policy_whitelist_searching">Buscando…</string>
+    <string name="policy_whitelist_add">Agregar</string>
+    <string name="policy_whitelist_remove">Quitar</string>
+    <string name="policy_whitelist_enabled_list">Habilitados:</string>
+    <string name="policy_clear">Limpiar estado</string>
+    <string name="policy_save">Guardar</string>
+    <string name="policy_saving">Guardando…</string>
+    <string name="policy_saved">✅ Políticas guardadas</string>
+    <string name="policy_error_load">No se pudieron cargar tus políticas de acceso.</string>
+    <string name="policy_error_save">No se pudo guardar la política.</string>
+    <string name="policy_error_add">No se pudo agregar a la lista blanca.</string>
+    <string name="policy_error_remove">No se pudo quitar de la lista blanca.</string>
+    <string name="policy_error_range">La fecha/hora 'hasta' debe ser posterior a 'desde'.</string>
+    <string name="policy_error_range_missing">Debés indicar el rango de fechas (desde y hasta) para acceso temporal.</string>
 </resources>
