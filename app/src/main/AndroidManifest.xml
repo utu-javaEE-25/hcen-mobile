@@ -2,9 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 🔹 Permisos requeridos -->
+    <!-- Permisos -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Re-registro de token/ajustes tras reinicio -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".HcenApp"
@@ -18,7 +20,7 @@
         android:theme="@style/Theme.Hcenapp"
         tools:targetApi="31">
 
-        <!-- 🔹 Actividad principal -->
+        <!-- Actividad principal -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -26,24 +28,57 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.Hcenapp">
 
-            <!-- Intent principal de lanzamiento -->
+            <!-- Intent principal -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- 🔗 Deep link personalizado para abrir la app desde FCM o links externos -->
+            <!-- Deep link: solicitudes -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <!-- Esquema y host que identifican el deep link -->
                 <data android:scheme="hcen" android:host="solicitud" />
             </intent-filter>
 
+            <!-- Deep link: visor de documento hcen://document/{docId} -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="hcen"
+                    android:host="document"
+                    android:pathPrefix="/" />
+            </intent-filter>
+
+            <!-- Deep link: políticas hcen://policy -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="hcen" android:host="policy" />
+            </intent-filter>
         </activity>
 
-        <!-- 🔹 Servicio de Firebase Cloud Messaging -->
+        <!-- Callback de OIDC - debe coincidir con lo registrado en idUruguay -->
+        <activity
+            android:name=".ui.auth.AuthRedirectActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Hcenapp">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <!-- OIDC redirect unificado -->
+                <data android:scheme="hcenapp" android:host="oauth2redirect" />
+            </intent-filter>
+        </activity>
+
+        <!-- Servicio de Firebase Cloud Messaging -->
         <service
             android:name=".push.HcenFirebaseService"
             android:exported="false">
@@ -51,6 +86,27 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- Receiver de BOOT_COMPLETED -->
+        <receiver
+            android:name=".push.BootReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- FileProvider para compartir/abrir PDFs seguros -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 
