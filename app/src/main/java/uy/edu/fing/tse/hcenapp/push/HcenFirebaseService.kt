@@ -34,18 +34,19 @@ class HcenFirebaseService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        Log.i("FCM", "Nuevo token FCM: $token")
-
-        // Registrar token en backend
+        Log.i("FCM", "onNewToken() llamado. Nuevo token FCM: $token")
+    
         serviceScope.launch {
             try {
+                Log.i("FCM", "Llamando DeviceRepository.registerToken(...)")
                 val ok = DeviceRepository(applicationContext).registerToken(token)
-                Log.i("FCM", "Registro de token en backend = $ok")
+                Log.i("FCM", "Registro token backend = $ok")
             } catch (e: Exception) {
                 Log.e("FCM", "Error registrando token en backend", e)
             }
         }
     }
+    
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
