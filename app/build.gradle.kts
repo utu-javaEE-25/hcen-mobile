@@ -125,6 +125,9 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
+    // Logging HTTP solo para debug
+    debugImplementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+
     // Asegura JavaPoet moderno en el árbol del módulo
     constraints {
         implementation("com.squareup:javapoet:1.13.0")
