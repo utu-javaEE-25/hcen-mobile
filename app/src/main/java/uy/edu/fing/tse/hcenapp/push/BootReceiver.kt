@@ -5,25 +5,20 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.google.firebase.messaging.FirebaseMessaging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 import kotlinx.coroutines.suspendCancellableCoroutine
+import uy.edu.fing.tse.hcenapp.auth.TokenStore
 import uy.edu.fing.tse.hcenapp.core.net.DeviceRepository
 import uy.edu.fing.tse.hcenapp.core.net.NotificationPrefsDTO
 import uy.edu.fing.tse.hcenapp.prefs.NotificationPrefs
 import kotlin.coroutines.resume
 
 /**
- * BootReceiver
- * Se ejecuta tras reiniciar el dispositivo (BOOT_COMPLETED).
- * - Revalida/actualiza el token FCM en el backend.
- * - Opcional: re-sincroniza preferencias de notificaciones (local -> backend).
+ * BootReceiver:
+ * - Re-registra token FCM post BOOT_COMPLETED.
+ * - Sincroniza preferencias locales con el backend.
  *
- * Importante:
- *  - Declarado en AndroidManifest con android:exported="false"
- *  - Requiere permiso RECEIVE_BOOT_COMPLETED en el manifest
+ * Requiere permiso RECEIVE_BOOT_COMPLETED y android:exported="false" en manifest.
  */
 class BootReceiver : BroadcastReceiver() {
 
@@ -32,36 +27,45 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
 
-        // Permite trabajo asíncrono sin bloquear onReceive
         val pending = goAsync()
         val appContext = context.applicationContext
 
         ioScope.launch {
             try {
-                // 1) Obtener el token FCM actual
-                val token = getFcmToken()
-                if (!token.isNullOrBlank()) {
-                    val ok = DeviceRepository(appContext).registerToken(token)
-                    Log.i("BootReceiver", "Re-registro de token FCM en backend = $ok")
+                val store = TokenStore(appContext)
+                val ci = store.getUserCi()
+
+                // 1) Re-registrar token FCM solo si hay sesión
+                if (ci.isNullOrBlank()) {
+                    Log.w("BootReceiver", "CI no disponible. Se omite registro FCM.")
                 } else {
-                    Log.w("BootReceiver", "No se obtuvo token FCM en BOOT_COMPLETED")
+                    val token = getFcmToken()
+                    if (!token.isNullOrBlank()) {
+                        val ok = DeviceRepository(appContext).registerToken(ci, token)
+                        Log.i("BootReceiver", "Re-registro token backend = $ok")
+                    } else {
+                        Log.w("BootReceiver", "No se obtuvo token FCM en boot.")
+                    }
                 }
 
-                // 2) (Opcional) Re-sincronizar preferencias locales -> backend
+                // 2) Re-sincronizar preferencias locales → backend
                 runCatching {
                     val local = NotificationPrefs.read(appContext)
+
                     DeviceRepository(appContext).savePrefs(
                         NotificationPrefsDTO(
                             enabled = local.enabled,
-                            categories = local.categories,
+                            categories = local.categories.toList(),   // IMPORTANTÍSIMO
                             quietStart = local.quietStart,
                             quietEnd = local.quietEnd
                         )
                     )
-                    Log.i("BootReceiver", "Preferencias de notificaciones sincronizadas")
+
+                    Log.i("BootReceiver", "Preferencias de notificaciones sincronizadas.")
                 }.onFailure {
-                    Log.w("BootReceiver", "No se pudieron sincronizar preferencias: ${it.message}")
+                    Log.w("BootReceiver", "Error sincronizando prefs: ${it.message}")
                 }
+
             } catch (e: Exception) {
                 Log.e("BootReceiver", "Error en rutina post-boot", e)
             } finally {
@@ -71,22 +75,12 @@ class BootReceiver : BroadcastReceiver() {
     }
 
     /**
-     * Suspende hasta obtener el token FCM actual (o null si falla).
+     * Obtiene token FCM actual de manera suspendida.
      */
     private suspend fun getFcmToken(): String? = suspendCancellableCoroutine { cont ->
-        try {
-            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-                if (!cont.isActive) return@addOnCompleteListener
-                if (task.isSuccessful) {
-                    cont.resume(task.result)
-                } else {
-                    Log.w("BootReceiver", "Fallo al obtener token FCM", task.exception)
-                    cont.resume(null)
-                }
-            }
-        } catch (e: Exception) {
-            Log.e("BootReceiver", "Excepción obteniendo token FCM", e)
-            if (cont.isActive) cont.resume(null)
+        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+            if (!cont.isActive) return@addOnCompleteListener
+            cont.resume(task.result)
         }
     }
 }
