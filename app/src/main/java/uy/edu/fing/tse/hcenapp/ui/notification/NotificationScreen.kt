@@ -1,27 +1,9 @@
 package uy.edu.fing.tse.hcenapp.ui.notification
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,24 +16,24 @@ import java.time.LocalTime
 import java.time.format.DateTimeParseException
 
 /**
- * Pantalla para configurar notificaciones móviles (activación, categorías, horario silencioso).
- * Versión final con validación de hora, sincronización de estado y botón Guardar.
+ * Pantalla para configurar las preferencias de notificaciones.
+ * Totalmente alineada con NotificationsViewModel (versión nueva).
  */
 @Composable
 fun NotificationsScreen(
     vm: NotificationsViewModel = hiltViewModel()
 ) {
-    val state by vm.state.collectAsState()
+    val ui by vm.ui.collectAsState()
     val scope = rememberCoroutineScope()
 
-    // Estado local para edición de horas
-    val quietStart = remember { mutableStateOf(state.quietStart ?: "") }
-    val quietEnd = remember { mutableStateOf(state.quietEnd ?: "") }
+    // Estados locales para edición del horario silencioso
+    var quietStart by remember { mutableStateOf(ui.quietStart ?: "") }
+    var quietEnd by remember { mutableStateOf(ui.quietEnd ?: "") }
 
-    // Sincroniza campos cuando cambia el estado (evita desfasaje)
-    LaunchedEffect(state.quietStart, state.quietEnd) {
-        quietStart.value = state.quietStart ?: ""
-        quietEnd.value = state.quietEnd ?: ""
+    // Resync UI cuando cambie desde ViewModel
+    LaunchedEffect(ui.quietStart, ui.quietEnd) {
+        quietStart = ui.quietStart ?: ""
+        quietEnd = ui.quietEnd ?: ""
     }
 
     Column(
@@ -60,12 +42,13 @@ fun NotificationsScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+
         Text(
             text = stringResource(R.string.notifications_title),
             style = MaterialTheme.typography.titleLarge
         )
 
-        if (state.loading) {
+        if (ui.loading) {
             CircularProgressIndicator()
             return@Column
         }
@@ -77,15 +60,16 @@ fun NotificationsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (state.enabled)
+                text = if (ui.enabled)
                     stringResource(R.string.notifications_enabled)
                 else
                     stringResource(R.string.notifications_disabled)
             )
             Switch(
-                checked = state.enabled,
-                onCheckedChange = {
-                    vm.save(it, state.categories, state.quietStart, state.quietEnd)
+                checked = ui.enabled,
+                onCheckedChange = { value ->
+                    vm.setEnabled(value)
+                    vm.save()  // ahora save() no lleva parámetros
                 },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = MaterialTheme.colorScheme.primary
@@ -106,7 +90,7 @@ fun NotificationsScreen(
         )
 
         allCategories.forEach { (label, value) ->
-            val isChecked = state.categories.contains(value)
+            val isChecked = ui.categories.contains(value)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -114,16 +98,18 @@ fun NotificationsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = label, style = MaterialTheme.typography.bodyMedium)
+                Text(label)
+
                 Switch(
                     checked = isChecked,
                     onCheckedChange = { checked ->
                         val updated = if (checked) {
-                            state.categories + value
+                            ui.categories + value
                         } else {
-                            state.categories - value
+                            ui.categories - value
                         }
-                        vm.save(state.enabled, updated, state.quietStart, state.quietEnd)
+                        vm.setCategories(updated)
+                        vm.save()
                     },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = MaterialTheme.colorScheme.primary
@@ -139,16 +125,16 @@ fun NotificationsScreen(
         )
 
         OutlinedTextField(
-            value = quietStart.value,
-            onValueChange = { quietStart.value = it },
+            value = quietStart,
+            onValueChange = { quietStart = it },
             label = { Text(stringResource(R.string.notifications_quiet_start_label)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth()
         )
 
         OutlinedTextField(
-            value = quietEnd.value,
-            onValueChange = { quietEnd.value = it },
+            value = quietEnd,
+            onValueChange = { quietEnd = it },
             label = { Text(stringResource(R.string.notifications_quiet_end_label)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth()
@@ -158,12 +144,15 @@ fun NotificationsScreen(
         Button(
             onClick = {
                 try {
-                    if (quietStart.value.isNotBlank()) LocalTime.parse(quietStart.value)
-                    if (quietEnd.value.isNotBlank()) LocalTime.parse(quietEnd.value)
-                    vm.save(state.enabled, state.categories, quietStart.value, quietEnd.value)
+                    if (quietStart.isNotBlank()) LocalTime.parse(quietStart)
+                    if (quietEnd.isNotBlank()) LocalTime.parse(quietEnd)
+
+                    vm.setQuietStart(quietStart.ifBlank { null })
+                    vm.setQuietEnd(quietEnd.ifBlank { null })
+                    vm.save()
+
                 } catch (e: DateTimeParseException) {
-                    vm.clearStatus()
-                    vm.save(state.enabled, state.categories, state.quietStart, state.quietEnd)
+                    vm.clearError()
                 }
             },
             modifier = Modifier.align(Alignment.End)
@@ -171,31 +160,11 @@ fun NotificationsScreen(
             Text(stringResource(R.string.save))
         }
 
-        Spacer(modifier = Modifier.padding(vertical = 4.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.End,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            TextButton(onClick = { vm.clearStatus() }) {
-                Text(stringResource(R.string.notifications_clear_status))
-            }
-        }
-
-        // Mensajes de estado
-        state.error?.let {
+        // Error
+        ui.error?.let {
             Text(
                 text = it.ifBlank { stringResource(R.string.notifications_error) },
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-
-        if (state.success) {
-            Text(
-                text = stringResource(R.string.notifications_saved),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.bodyMedium
+                color = MaterialTheme.colorScheme.error
             )
         }
     }
