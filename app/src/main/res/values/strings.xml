@@ -75,6 +75,6 @@
     <string name="policy_error_save">No se pudo guardar la política.</string>
     <string name="policy_error_add">No se pudo agregar a la lista blanca.</string>
     <string name="policy_error_remove">No se pudo quitar de la lista blanca.</string>
-    <string name="policy_error_range">La fecha/hora 'hasta' debe ser posterior a 'desde'.</string>
+    <string name="policy_error_range">La fecha/hora "hasta" debe ser posterior a "desde".</string>
     <string name="policy_error_range_missing">Debés indicar el rango de fechas (desde y hasta) para acceso temporal.</string>
 </resources>
