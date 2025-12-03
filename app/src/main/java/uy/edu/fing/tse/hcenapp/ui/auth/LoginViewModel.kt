@@ -33,9 +33,7 @@ class LoginViewModel @Inject constructor(
 
     fun startAuthorization() {
         _ui.value = LoginUiState(loading = true, error = null)
-        // Abre Custom Tabs con /authorize (el resultado vuelve por deep link)
         oidc.startAuthorization()
-        // La UI queda en "loading" hasta que el callback complete (y MainActivity se re-dibuje)
     }
 
     fun hasSession(): Boolean = tokenStore.hasValidSession()

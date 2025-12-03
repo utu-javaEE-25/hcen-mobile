@@ -12,6 +12,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -20,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
 import uy.edu.fing.tse.hcenapp.R
 
 @Composable
@@ -31,15 +31,13 @@ fun LoginScreen(
     val snackbarHost = remember { SnackbarHostState() }
     val ui by vm.ui.collectAsState()
 
-    // Mostrar errores como snackbar cuando aparezcan
-    LaunchedEffect(Unit) {
-        vm.ui
-            .collectLatest { state ->
-                state.error?.let { msg ->
-                    snackbarHost.showSnackbar(message = msg)
-                    vm.clearError()
-                }
+    LaunchedEffect(vm) {
+        vm.ui.collectLatest { state ->
+            state.error?.let { msg ->
+                snackbarHost.showSnackbar(msg)
+                vm.clearError()
             }
+        }
     }
 
     Column(
@@ -49,13 +47,15 @@ fun LoginScreen(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+
         Text(
             text = stringResource(R.string.login_title),
             style = MaterialTheme.typography.headlineMedium
         )
+
         Text(
             text = stringResource(R.string.login_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium, // <- acá estaba el typo
             modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
         )
 
