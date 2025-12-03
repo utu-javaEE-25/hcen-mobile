@@ -7,110 +7,107 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import uy.edu.fing.tse.hcenapp.core.net.DeviceRepository
 import uy.edu.fing.tse.hcenapp.core.net.NotificationPrefsDTO
 import uy.edu.fing.tse.hcenapp.prefs.NotificationPrefs
 import javax.inject.Inject
 
-data class NotificationsUiState(
-    val loading: Boolean = false,
-    val enabled: Boolean = true,
-    val categories: List<String> = emptyList(),
-    val quietStart: String? = null,
-    val quietEnd: String? = null,
-    val error: String? = null,
-    val success: Boolean = false
-)
-
-/**
- * ViewModel para Configuración de Notificaciones.
- * Carga las preferencias del backend (o local) y las guarda tanto en DataStore como en el backend.
- * Incluye manejo de errores y estados de éxito para feedback en UI.
- */
 @HiltViewModel
 class NotificationsViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(NotificationsUiState(loading = true))
-    val state: StateFlow<NotificationsUiState> = _state
+    // Creamos el repo nosotros, NO se lo pedimos a Hilt
+    private val deviceRepo = DeviceRepository(appContext)
 
-    private val repo by lazy { DeviceRepository(appContext) }
+    /**
+     * Estado UI
+     */
+    data class UiState(
+        val enabled: Boolean = true,
+        val categories: Set<String> = emptySet(),
+        val quietStart: String? = null,
+        val quietEnd: String? = null,
+        val loading: Boolean = false,
+        val error: String? = null
+    )
+
+    private val _ui = MutableStateFlow(UiState())
+    val ui: StateFlow<UiState> = _ui.asStateFlow()
 
     init {
-        load()
-    }
-
-    /** Carga las preferencias desde el backend o, en su defecto, desde DataStore local. */
-    fun load() {
+        // Cargar prefs locales al iniciar el ViewModel
         viewModelScope.launch {
-            try {
-                _state.value = _state.value.copy(loading = true, success = false)
-                val remote = repo.getPrefs()
-
-                val prefs = if (remote != null) {
-                    NotificationPrefs.Model(
-                        enabled = remote.enabled,
-                        categories = remote.categories,
-                        quietStart = remote.quietStart,
-                        quietEnd = remote.quietEnd
-                    )
-                } else {
-                    NotificationPrefs.read(appContext)
-                }
-
-                _state.value = NotificationsUiState(
-                    loading = false,
+            NotificationPrefs.getPrefs(appContext).collect { prefs ->
+                _ui.value = _ui.value.copy(
                     enabled = prefs.enabled,
                     categories = prefs.categories,
                     quietStart = prefs.quietStart,
                     quietEnd = prefs.quietEnd
                 )
-            } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    loading = false,
-                    error = e.message ?: "Error al cargar preferencias"
-                )
             }
         }
     }
 
-    /** Guarda las preferencias en DataStore y las sincroniza con el backend. */
-    fun save(enabled: Boolean, categories: List<String>, quietStart: String?, quietEnd: String?) {
+    /**
+     * Actualización de valores en UI
+     */
+    fun setEnabled(value: Boolean) {
+        _ui.value = _ui.value.copy(enabled = value)
+    }
+
+    fun setCategories(value: Set<String>) {
+        _ui.value = _ui.value.copy(categories = value)
+    }
+
+    fun setQuietStart(value: String?) {
+        _ui.value = _ui.value.copy(quietStart = value)
+    }
+
+    fun setQuietEnd(value: String?) {
+        _ui.value = _ui.value.copy(quietEnd = value)
+    }
+
+    /**
+     * Guardar en DataStore + backend
+     */
+    fun save() {
         viewModelScope.launch {
             try {
-                _state.value = _state.value.copy(loading = true, success = false)
-                val model = NotificationPrefs.Model(enabled, categories, quietStart, quietEnd)
+                _ui.value = _ui.value.copy(loading = true)
 
-                // Guardado local inmediato
+                val model = NotificationPrefs.Model(
+                    enabled = _ui.value.enabled,
+                    categories = _ui.value.categories,
+                    quietStart = _ui.value.quietStart,
+                    quietEnd = _ui.value.quietEnd
+                )
+
+                // Guardar local
                 NotificationPrefs.write(appContext, model)
 
-                // Sincronización remota
-                repo.savePrefs(NotificationPrefsDTO(enabled, categories, quietStart, quietEnd))
+                // Guardar backend → requiere List<String>
+                deviceRepo.savePrefs(
+                    NotificationPrefsDTO(
+                        enabled = model.enabled,
+                        categories = model.categories.toList(),
+                        quietStart = model.quietStart,
+                        quietEnd = model.quietEnd
+                    )
+                )
 
-                _state.value = _state.value.copy(
-                    loading = false,
-                    success = true,
-                    error = null
-                )
             } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    loading = false,
-                    error = e.message ?: "Error al guardar preferencias",
-                    success = false
-                )
+                _ui.value = _ui.value.copy(error = e.message)
+            } finally {
+                _ui.value = _ui.value.copy(loading = false)
             }
         }
     }
 
-    /** Limpia los mensajes de estado (éxito o error). */
-    fun clearStatus() {
-        _state.value = _state.value.copy(error = null, success = false)
-    }
-
-    /** Permite setear un error directamente desde la UI (por ejemplo, validación de hora). */
-    fun setError(msg: String) {
-        _state.value = _state.value.copy(error = msg, success = false)
+    fun clearError() {
+        _ui.value = _ui.value.copy(error = null)
     }
 }
