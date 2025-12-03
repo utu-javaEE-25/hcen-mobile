@@ -9,14 +9,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import kotlinx.coroutines.delay
+import uy.edu.fing.tse.hcenapp.auth.TokenStore
 import uy.edu.fing.tse.hcenapp.ui.navigation.Routes
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun SplashScreen(navController: NavController) {
+    val context = LocalContext.current
+
     LaunchedEffect(Unit) {
-        delay(2000) // Espera 2 segundos
-        navController.navigate(Routes.LOGIN) {
-            popUpTo(Routes.SPLASH) { inclusive = true }
+        delay(2000) // animación inicial
+
+        val store = TokenStore(context)
+        val hasSession = store.hasValidSession()
+
+        if (hasSession) {
+            navController.navigate(Routes.HOME) {
+                popUpTo(Routes.SPLASH) { inclusive = true }
+            }
+        } else {
+            navController.navigate(Routes.LOGIN) {
+                popUpTo(Routes.SPLASH) { inclusive = true }
+            }
         }
     }
 
