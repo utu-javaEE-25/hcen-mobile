@@ -5,8 +5,7 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKeys
 
 /**
- * TokenStore — guarda y recupera los tokens de sesión de forma segura.
- * Usa EncryptedSharedPreferences (AES256-GCM + AES256-KW).
+ * TokenStore — guarda tokens y metadatos de sesión de forma segura.
  */
 class TokenStore(context: Context) {
 
@@ -18,24 +17,42 @@ class TokenStore(context: Context) {
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
     )
 
-    fun saveTokens(accessToken: String?, idToken: String?, refreshToken: String?) {
+    fun saveTokens(
+        accessToken: String?,
+        idToken: String?,
+        refreshToken: String?,
+        expiresAt: Long? = null,
+        userCi: String? = null
+    ) {
         prefs.edit().apply {
             putString("access_token", accessToken)
             putString("id_token", idToken)
             putString("refresh_token", refreshToken)
+            expiresAt?.let { putLong("expires_at", it) }
+            userCi?.let { putString("user_ci", it) }
         }.apply()
     }
 
     fun getAccessToken(): String? = prefs.getString("access_token", null)
     fun getIdToken(): String? = prefs.getString("id_token", null)
     fun getRefreshToken(): String? = prefs.getString("refresh_token", null)
+    fun getUserCi(): String? = prefs.getString("user_ci", null)
 
     fun clear() {
         prefs.edit().clear().apply()
     }
 
+    /**
+     * Chequea si existe token válido.
+     * Soporta expiración si la sabemos.
+     */
     fun hasValidSession(): Boolean {
         val token = getAccessToken()
-        return !token.isNullOrBlank()
+        if (token.isNullOrBlank()) return false
+
+        val exp = prefs.getLong("expires_at", -1)
+        if (exp > 0 && System.currentTimeMillis() > exp) return false
+
+        return true
     }
 }
