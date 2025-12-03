@@ -8,7 +8,7 @@ import androidx.navigation.navArgument
 import androidx.navigation.NavType
 import androidx.navigation.navDeepLink
 import uy.edu.fing.tse.hcenapp.ui.home.HomeScreen
-import uy.edu.fing.tse.hcenapp.ui.login.LoginScreen
+import uy.edu.fing.tse.hcenapp.ui.auth.LoginScreen
 import uy.edu.fing.tse.hcenapp.ui.solicitud.SolicitudScreen
 import uy.edu.fing.tse.hcenapp.ui.splash.SplashScreen
 import uy.edu.fing.tse.hcenapp.ui.document.DocumentScreen
@@ -32,17 +32,18 @@ fun AppNavHost(
 ) {
     NavHost(navController = navController, startDestination = startDestination) {
 
-        // Pantalla de Splash
+        // 1) Splash decide si hay sesión válida
         composable(Routes.SPLASH) {
             SplashScreen(navController)
         }
 
-        // Login OIDC (gub.uy)
+        // 2) Login OIDC → Solo dispara startAuthorization()
+        //    NO navega directo al Home (eso lo maneja Splash + AuthRedirectActivity)
         composable(Routes.LOGIN) {
-            LoginScreen(navController)
+            LoginScreen()
         }
 
-        // Home principal — incluye accesos a historial, documento demo y políticas
+        // 3) Home principal
         composable(Routes.HOME) {
             HomeScreen(
                 onOpenHistory = { navController.navigate(Routes.HISTORY) },
@@ -51,12 +52,12 @@ fun AppNavHost(
             )
         }
 
-        // Historial de accesos del usuario
+        // 4) Historial de accesos
         composable(Routes.HISTORY) {
             AccessHistoryScreen()
         }
 
-        // Solicitudes (con soporte de deep link)
+        // 5) Solicitud (deep link hcen://solicitud)
         composable(
             route = Routes.SOLICITUD,
             deepLinks = listOf(
@@ -66,8 +67,7 @@ fun AppNavHost(
             SolicitudScreen()
         }
 
-        // Visor de documento de HCE (PDF)
-        // Soporta deep link: hcen://document/{docId}
+        // 6) Documento PDF (deep link hcen://document/{docId})
         composable(
             route = Routes.DOCUMENT,
             arguments = listOf(
@@ -81,7 +81,7 @@ fun AppNavHost(
             DocumentScreen(docId = docId)
         }
 
-        // Gestión de políticas de acceso a la HCE (con deep link)
+        // 7) Políticas (deep link hcen://policy)
         composable(
             route = Routes.POLICY,
             deepLinks = listOf(
